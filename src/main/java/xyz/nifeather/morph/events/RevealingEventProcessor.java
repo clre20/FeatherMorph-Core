@@ -143,14 +143,15 @@ public class RevealingEventProcessor extends MorphPluginObject implements Listen
         if (!doRevealing.get()) return;
 
         var player = e.getPlayer();
-        var mobsNearby = player.getNearbyEntities(16, 16, 16);
-        var nmsPlayer = NmsRecord.ofPlayer(player);
-
         var revealingState = this.handler.getRevealingState(player);
         revealingState.bindingState = e.getState();
 
         if (revealingState.bindingState.getDisguiseType() == DisguiseTypes.PLAYER) return;
         revealingState.addBaseValue(RevealingHandler.RevealingLevel.SUSPECT.getValue() * 0.1f, true);
+
+        // 變成玩家時用不到，排在提前返回之後再掃描附近的生物
+        var mobsNearby = player.getNearbyEntities(16, 16, 16);
+        var nmsPlayer = NmsRecord.ofPlayer(player);
 
         if (!mobsNearby.isEmpty())
         {

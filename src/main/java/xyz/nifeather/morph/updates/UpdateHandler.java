@@ -73,7 +73,9 @@ public class UpdateHandler extends MorphPluginObject
         // 啟動時檢查一次（若有 HttpHub 則由 HttpHub 集中處理，否則走內建非同步）
         if (Bukkit.getPluginManager().isPluginEnabled("HttpHub") && clre20.httpHub.api.HttpHubAPI.isAvailable())
         {
-            clre20.httpHub.api.HttpHubAPI.registerUpdateCheck(plugin, "clre20/FeatherMorph-Core", plugin.getPluginMeta().getVersion(), CommonPermissions.CHECK_UPDATE, null);
+            // 關閉啟動檢查時也不交給 HttpHub
+            if (checkOnStartup.get())
+                clre20.httpHub.api.HttpHubAPI.registerUpdateCheck(plugin, "clre20/FeatherMorph-Core", plugin.getPluginMeta().getVersion(), CommonPermissions.CHECK_UPDATE, null);
         }
         else if (checkOnStartup.get())
         {
@@ -159,7 +161,9 @@ public class UpdateHandler extends MorphPluginObject
 
     private CompletableFuture<CheckResult> doCheckUpdateAsync(boolean sendMessages, @Nullable CommandSender forwardTarget)
     {
-        return CompletableFuture.supplyAsync(() -> doCheckUpdate(sendMessages, forwardTarget));
+        // 網路請求會阻塞，用一條用完即結束的虛擬執行緒，不佔用共用的 ForkJoin 執行緒池
+        return CompletableFuture.supplyAsync(() -> doCheckUpdate(sendMessages, forwardTarget),
+                r -> Thread.ofVirtual().name("FeatherMorph-UpdateCheck").start(r));
     }
 
     private CheckResult doCheckUpdate(boolean sendMessages, @Nullable CommandSender forwardTarget)
