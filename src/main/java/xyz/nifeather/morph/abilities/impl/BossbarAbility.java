@@ -122,7 +122,9 @@ public class BossbarAbility extends MorphAbility<BossbarOption>
                 playersToShow.removeIf(p -> p.getGameMode() != playerGameMode);
 
             var playerMaxHealth = Objects.requireNonNull(player.getAttribute(Attribute.MAX_HEALTH)).getValue();
-            bossbar.progress((float) (player.getHealth() / playerMaxHealth));
+            // 其他插件調整最大血量時，目前血量可能短暫高於上限；Adventure 只接受 0～1，超出會丟例外並解除偽裝
+            var progress = playerMaxHealth > 0 ? player.getHealth() / playerMaxHealth : 1.0;
+            bossbar.progress((float) Math.clamp(progress, 0.0, 1.0));
             //bossbar.name(this.getBossbarName(state, option));
 
             if (state.canDisplayBossbar())
